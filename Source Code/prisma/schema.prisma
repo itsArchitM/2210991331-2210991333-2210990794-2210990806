@@ -1,0 +1,102 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+    id                      String                  @id @default(uuid())
+    email                   String                  @unique
+    firstName               String
+    lastName                String?
+    avatar                  String?
+    oauthId                 String
+    role                    String                  @default("user") // "user" | "admin"
+    createdAt               DateTime                @default(now())
+    updatedAt               DateTime                @updatedAt
+    campaigns               Campaign[]
+    org                     Org?
+    donations               Donation[]
+    volunteerRegistrations  VolunteerRegistration[]
+}
+
+model Org {
+    id          String      @id @default(uuid())
+    name        String
+    description String
+    avatar      String?
+    verified    Boolean     @default(false)
+    user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+    userId      String      @unique
+    campaigns   Campaign[]
+    volunteer   Volunteer[]
+    createdAt   DateTime    @default(now())
+    updatedAt   DateTime    @updatedAt
+}
+
+model Campaign {
+    id              String      @id @default(uuid())
+    name            String
+    description     String
+    avatar          String?
+    category        String
+    raisedAmount    Float       @default(0)
+    goalAmount      Float
+    approved        Boolean     @default(false)
+    owner           String 
+    org             Org?        @relation(fields: [orgId], references: [id], onDelete: Cascade)
+    orgId           String?
+    user            User?       @relation(fields: [userId], references: [id], onDelete: Cascade)
+    userId          String?
+    donations       Donation[]
+    createdAt       DateTime    @default(now())
+    updatedAt       DateTime    @updatedAt
+}
+
+model Volunteer {
+    id              String                  @id @default(uuid())
+    name            String
+    description     String
+    avatar          String?
+    cause           String
+    location        String
+    skills          String[]
+    eventDate       DateTime
+    orgId           String
+    org             Org                     @relation(fields: [orgId], references: [id], onDelete: Cascade)
+    registrations   VolunteerRegistration[]
+    createdAt       DateTime                @default(now())
+    updatedAt       DateTime                @updatedAt
+}
+
+model Donation {
+    id            String    @id @default(uuid())
+    amount        Float
+    anonymous     Boolean   @default(false)
+    message       String?
+    campaign      Campaign  @relation(fields: [campaignId], references: [id], onDelete: Cascade)
+    campaignId    String
+    user          User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+    userId        String?
+    createdAt     DateTime  @default(now())
+}
+
+model VolunteerRegistration {
+    id            String    @id @default(uuid())
+    user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+    userId        String
+    volunteer     Volunteer @relation(fields: [volunteerId], references: [id], onDelete: Cascade)
+    volunteerId   String
+    status        String    @default("pending") // pending, accepted, rejected
+    createdAt     DateTime  @default(now())
+
+    @@unique([userId, volunteerId])
+}
